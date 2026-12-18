@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prototyp: inflacja i bezrobocie z pliku | Dashboard makroekonomiczny</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="vendor/chart.umd.min.js"></script>
+  <script defer src="vendor/xlsx.full.min.js"></script>
+  <script defer src="js/dane.js"></script>
+  <script defer src="js/import.js"></script>
+  <script defer src="js/wykresy.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <header class="naglowek">
+    <div class="szer">
+      <p class="nadtytul">Prototyp · dane z pliku</p>
+      <h1>Jak zmieniały się inflacja i bezrobocie w Polsce?</h1>
+      <p class="opis">Wybierz plik CSV, XLS lub XLSX z kolumnami <strong>data, wskaznik, wartosc, jednostka</strong>.
+        Przeglądarka odczyta go lokalnie i narysuje wykres dla każdego wskaźnika.</p>
+    </div>
+  </header>
+
+  <main class="szer">
+    <section class="panel" aria-label="Plik i zakres lat">
+      <div class="pole">
+        <span class="etykieta">Dane</span>
+        <div class="przyciski">
+          <label class="przycisk">Wybierz plik
+            <input id="plik" type="file" accept=".csv,.xls,.xlsx,text/csv">
+          </label>
+        </div>
+        <span id="zrodlo" class="zrodlo-akt">Nie wybrano pliku</span>
+      </div>
+      <div class="pole">
+        <span class="etykieta">Zakres lat</span>
+        <div class="zakres">
+          <label>Od <select id="od" disabled></select></label>
+          <label>Do <select id="do" disabled></select></label>
+        </div>
+      </div>
+    </section>
+
+    <div id="stan" class="stan" role="status" aria-live="polite">
+      <p>Przykładowe pliki są w folderze <code>dane/</code>: <code>proba.csv</code> (dane fikcyjne z polecenia)
+        oraz <code>inflacja-bezrobocie-pl.csv</code> i <code>.xlsx</code> (Eurostat).</p>
+    </div>
+
+    <section id="wyniki" hidden>
+      <div id="wykresy" class="wykresy"></div>
+    </section>
+  </main>
+
+  <footer class="szer">Projekt zaliczeniowy z Computer Science, Akademia Leona Koźmińskiego. Wykresy: Chart.js. Odczyt Excela: SheetJS.</footer>
+</body>
+</html>
