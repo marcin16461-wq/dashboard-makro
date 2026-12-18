@@ -147,7 +147,67 @@
     return w ? w.wartosc : null;
   }
 
+  function zaokraglij(x, miejsca = 1) {
+    const m = 10 ** miejsca;
+    return Math.round(x * m) / m;
+  }
 
+  // Stopy procentowe porównujemy w punktach procentowych, a pozostałe wielkości (np. indeksy)
+  // jako względną zmianę w procentach.
+  function czyStopa(jednostka) {
+    return String(jednostka).includes('%');
+  }
+
+  function zmiana(biezaca, poprzednia, jednostka) {
+    if (biezaca == null || poprzednia == null) return null;
+    if (czyStopa(jednostka)) return { wartosc: zaokraglij(biezaca - poprzednia), jednostka: 'p.p.' };
+    if (poprzednia === 0) return null;
+    return { wartosc: zaokraglij((biezaca / poprzednia - 1) * 100), jednostka: '%' };
+  }
+
+  // Ten sam okres rok wcześniej: 2023 -> 2022, 2023-05 -> 2022-05.
+  function tenSamOkresRokWczesniej(data) {
+    return String(Number(data.slice(0, 4)) - 1).padStart(4, '0') + data.slice(4);
+  }
+
+  // Zmiana rok do roku. Szuka obserwacji z tego samego okresu poprzedniego roku.
+  // Gdy jednej z nich brakuje, zwraca null zamiast porównywać z innym okresem.
+  function zmianaRokDoRoku(wiersze, wskaznik, data) {
+    const biezaca = wartoscDla(wiersze, wskaznik, data);
+    const poprzednia = wartoscDla(wiersze, wskaznik, tenSamOkresRokWczesniej(data));
+    const jednostka = (wiersze.find(x => x.wskaznik === wskaznik) || {}).jednostka || '';
+    return zmiana(biezaca, poprzednia, jednostka);
+  }
+
+  // Zmiana między pierwszą i ostatnią dostępną obserwacją w wybranym zakresie.
+  function zmianaWOkresie(wiersze, wskaznik) {
+    const punkty = wiersze.filter(w => w.wskaznik === wskaznik && w.wartosc != null);
+    if (punkty.length < 2) return null;
+    const pierwszy = punkty[0], ostatni = punkty[punkty.length - 1];
+    const wynik = zmiana(ostatni.wartosc, pierwszy.wartosc, ostatni.jednostka);
+    return wynik && { ...wynik, od: pierwszy, do: ostatni };
+  }
+
+  // Zamienia odpowiedź Eurostatu (JSON-stat 2.0) na wiersze z polami prototypu.
+  // Zapytanie wybiera jedną serię, więc wszystkie wymiary oprócz czasu mają rozmiar 1.
+  function zJsonStat(odpowiedz, wskaznik, jednostka) {
+    if (!odpowiedz || odpowiedz.class !== 'dataset' || !Array.isArray(odpowiedz.id) || !Array.isArray(odpowiedz.size)) {
+      throw new BladDanych('Odpowiedź API ma nieoczekiwany format.');
+    }
+    const pozycjaCzasu = odpowiedz.id.indexOf('time');
+    let indeks = odpowiedz.dimension?.time?.category?.index;
+    if (pozycjaCzasu < 0 || !indeks) throw new BladDanych('Odpowiedź API nie zawiera wymiaru czasu.');
+    if (Array.isArray(indeks)) indeks = Object.fromEntries(indeks.map((okres, i) => [okres, i]));
+    if (odpowiedz.size.some((n, i) => i !== pozycjaCzasu && n !== 1)) {
+      throw new BladDanych('Odpowiedź API zawiera więcej niż jedną serię danych.');
+    }
+    const wartosci = odpowiedz.value || {};
+    const wiersze = Object.entries(indeks).map(([data, i]) => {
+      const v = wartosci[i];
+      return { data, rok: Number(data.slice(0, 4)), wskaznik, wartosc: typeof v === 'number' ? v : null, jednostka };
+    });
+    return sortuj(wiersze);
+  }
 
   const fmt = new Intl.NumberFormat('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   function formatuj(x, znak = false) {
@@ -160,6 +220,8 @@
   const Dane = {
     WYMAGANE, BladDanych, normalizujNaglowek, liczba, parsujCsv, zRekordow, sortuj,
     lata, wZakresie, doWykresu, wartoscDla, formatuj,
+    zaokraglij, czyStopa, zmiana, tenSamOkresRokWczesniej, zmianaRokDoRoku, zmianaWOkresie,
+    zJsonStat,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = Dane;
   if (root) root.Dane = Dane;
