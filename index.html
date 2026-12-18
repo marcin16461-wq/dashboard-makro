@@ -3,35 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Prototyp: inflacja i bezrobocie z pliku | Dashboard makroekonomiczny</title>
+  <meta name="description" content="Dashboard: inflacja HICP i stopa bezrobocia w Polsce w latach 2010–2025 na podstawie danych Eurostatu.">
+  <title>Inflacja i bezrobocie w Polsce 2010–2025 | Dashboard makroekonomiczny</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="vendor/chart.umd.min.js"></script>
   <script defer src="vendor/xlsx.full.min.js"></script>
   <script defer src="js/dane.js"></script>
   <script defer src="js/import.js"></script>
+  <script defer src="js/api.js"></script>
   <script defer src="js/wykresy.js"></script>
   <script defer src="js/app.js"></script>
 </head>
 <body>
   <header class="naglowek">
     <div class="szer">
-      <p class="nadtytul">Prototyp · dane z pliku</p>
-      <h1>Jak zmieniały się inflacja i bezrobocie w Polsce?</h1>
-      <p class="opis">Wybierz plik CSV, XLS lub XLSX z kolumnami <strong>data, wskaznik, wartosc, jednostka</strong>.
-        Przeglądarka odczyta go lokalnie i narysuje wykres dla każdego wskaźnika.</p>
+      <p class="nadtytul">Dashboard makroekonomiczny · Polska</p>
+      <h1>Jak zmieniały się inflacja i bezrobocie w Polsce w latach 2010–2025?</h1>
+      <p class="opis">Roczna inflacja HICP i stopa bezrobocia według Eurostatu. Zmień zakres lat, a wykresy, tabela i obliczenia przeliczą się automatycznie.</p>
     </div>
   </header>
 
   <main class="szer">
-    <section class="panel" aria-label="Plik i zakres lat">
+    <section class="panel" aria-label="Źródło danych i zakres lat">
       <div class="pole">
-        <span class="etykieta">Dane</span>
+        <span class="etykieta">Źródło danych</span>
         <div class="przyciski">
-          <label class="przycisk">Wybierz plik
+          <button id="api" type="button">Pobierz z Eurostatu</button>
+          <label class="przycisk drugorzedny">Wybierz plik
             <input id="plik" type="file" accept=".csv,.xls,.xlsx,text/csv">
           </label>
         </div>
-        <span id="zrodlo" class="zrodlo-akt">Nie wybrano pliku</span>
+        <span id="zrodlo" class="zrodlo-akt">Trwa łączenie z Eurostatem…</span>
       </div>
       <div class="pole">
         <span class="etykieta">Zakres lat</span>
@@ -42,16 +44,63 @@
       </div>
     </section>
 
-    <div id="stan" class="stan" role="status" aria-live="polite">
-      <p>Przykładowe pliki są w folderze <code>dane/</code>: <code>proba.csv</code> (dane fikcyjne z polecenia)
-        oraz <code>inflacja-bezrobocie-pl.csv</code> i <code>.xlsx</code> (Eurostat).</p>
-    </div>
+    <div id="stan" class="stan" role="status" aria-live="polite" hidden></div>
 
     <section id="wyniki" hidden>
+      <div id="karty" class="karty" aria-label="Najważniejsze liczby"></div>
       <div id="wykresy" class="wykresy"></div>
+
+      <section class="karta" aria-labelledby="tytul-tabeli">
+        <h2 id="tytul-tabeli">Zmiana rok do roku</h2>
+        <p class="wzor">Wzór: <code>Δ<sub>t</sub> = x<sub>t</sub> − x<sub>t−1</sub></code>.
+          Obie serie są stopami w %, więc zmianę podajemy w <strong>punktach procentowych (p.p.)</strong>.
+          Porównujemy zawsze z tym samym okresem poprzedniego roku.</p>
+        <div class="tabela-ramka">
+          <table id="tabela">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="przypis">„—” oznacza brak obserwacji w danym roku albo w roku poprzednim. Pierwszy rok zakresu
+          porównujemy z rokiem wcześniejszym, jeśli są dla niego dane.</p>
+      </section>
+
+      <section class="karta" aria-labelledby="tytul-interpretacji">
+        <h2 id="tytul-interpretacji">Interpretacja</h2>
+        <p id="podsumowanie"></p>
+        <div id="interpretacja">
+          <p>Na początku okresu bezrobocie było wysokie (10–10,6% w latach 2010–2013), a w latach 2015–2016 ceny
+            nawet lekko spadały. Od 2014 r. bezrobocie wyraźnie malało i od 2019 r. utrzymuje się w okolicach 3%.</p>
+          <p>Skok inflacji do 13,2% w 2022 r. nastąpił przy bezrobociu już bardzo niskim (2,9%). Spadek inflacji
+            do 3,7% w 2024 r. nie podniósł bezrobocia, które wyniosło wtedy także 2,9%. Odwrotna zależność znana z krzywej Phillipsa
+            jest więc widoczna tylko częściowo. W latach 2021–2023 na ceny silnie wpływały czynniki spoza rynku
+            pracy, m.in. ceny energii i żywności.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="karta zrodla" aria-labelledby="tytul-zrodel">
+      <h2 id="tytul-zrodel">Źródła i definicje</h2>
+      <ul>
+        <li><strong>Inflacja:</strong> Eurostat, zbiór <code>prc_hicp_ainr</code>. Zharmonizowany wskaźnik cen
+          konsumpcyjnych (HICP, ECOICOP ver. 2), roczna średnia stopa zmian, wszystkie towary i usługi. Jednostka: %.
+          <span data-aktualizacja="Inflacja"></span></li>
+        <li><strong>Bezrobocie:</strong> Eurostat, zbiór <code>une_rt_a</code>. Stopa bezrobocia według badania
+          aktywności ekonomicznej ludności (BAEL/LFS), wiek 15–74 lata, odsetek aktywnych zawodowo. Jednostka: %.
+          W latach 2010 i 2019 Eurostat oznacza przerwę w szeregu (zmiana metody badania).
+          <span data-aktualizacja="Bezrobocie"></span></li>
+        <li>Obie serie mają częstotliwość roczną. HICP różni się od wskaźnika CPI publikowanego przez GUS, a stopa
+          bezrobocia BAEL od stopy bezrobocia rejestrowanego.</li>
+        <li>Dane: © Unia Europejska, Eurostat. Ponowne wykorzystanie dozwolone z podaniem źródła.
+          <a href="https://ec.europa.eu/eurostat/web/user-guides/data-browser/api-data-access/api-introduction" target="_blank" rel="noopener">Dokumentacja API Eurostatu</a>.</li>
+      </ul>
     </section>
   </main>
 
-  <footer class="szer">Projekt zaliczeniowy z Computer Science, Akademia Leona Koźmińskiego. Wykresy: Chart.js. Odczyt Excela: SheetJS.</footer>
+  <footer class="szer">
+    Projekt zaliczeniowy z Computer Science, Akademia Leona Koźmińskiego.
+    Wykresy: Chart.js. Odczyt Excela: SheetJS. <a href="api-test.html">Test dostępu do API</a>.
+  </footer>
+  <noscript>Włącz JavaScript, aby zobaczyć dashboard.</noscript>
 </body>
 </html>
