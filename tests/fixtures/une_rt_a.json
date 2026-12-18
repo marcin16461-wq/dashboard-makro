@@ -1,0 +1,150 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Unemployment by sex and age - annual data",
+ "source": "ESTAT",
+ "updated": "2026-12-10T23:00:00+0100",
+ "value": {
+  "0": 10.0,
+  "1": 10.0,
+  "2": 10.4,
+  "3": 10.6,
+  "4": 9.2,
+  "5": 7.7,
+  "6": 6.3,
+  "7": 5.0,
+  "8": 3.9,
+  "9": 3.3,
+  "10": 3.2,
+  "11": 3.4,
+  "12": 2.9,
+  "13": 2.8,
+  "14": 2.9,
+  "15": 3.1
+ },
+ "status": {
+  "0": "b",
+  "9": "b"
+ },
+ "id": [
+  "freq",
+  "age",
+  "unit",
+  "sex",
+  "geo",
+  "time"
+ ],
+ "size": [
+  1,
+  1,
+  1,
+  1,
+  1,
+  16
+ ],
+ "dimension": {
+  "freq": {
+   "label": "Time frequency",
+   "category": {
+    "index": {
+     "A": 0
+    },
+    "label": {
+     "A": "Annual"
+    }
+   }
+  },
+  "age": {
+   "label": "Age class",
+   "category": {
+    "index": {
+     "Y15-74": 0
+    },
+    "label": {
+     "Y15-74": "From 15 to 74 years"
+    }
+   }
+  },
+  "unit": {
+   "label": "Unit of measure",
+   "category": {
+    "index": {
+     "PC_ACT": 0
+    },
+    "label": {
+     "PC_ACT": "Percentage of population in the labour force"
+    }
+   }
+  },
+  "sex": {
+   "label": "Sex",
+   "category": {
+    "index": {
+     "T": 0
+    },
+    "label": {
+     "T": "Total"
+    }
+   }
+  },
+  "geo": {
+   "label": "Geopolitical entity (reporting)",
+   "category": {
+    "index": {
+     "PL": 0
+    },
+    "label": {
+     "PL": "Poland"
+    }
+   }
+  },
+  "time": {
+   "label": "Time",
+   "category": {
+    "index": {
+     "2010": 0,
+     "2011": 1,
+     "2012": 2,
+     "2013": 3,
+     "2014": 4,
+     "2015": 5,
+     "2016": 6,
+     "2017": 7,
+     "2018": 8,
+     "2019": 9,
+     "2020": 10,
+     "2021": 11,
+     "2022": 12,
+     "2023": 13,
+     "2024": 14,
+     "2025": 15
+    },
+    "label": {
+     "2010": "2010",
+     "2011": "2011",
+     "2012": "2012",
+     "2013": "2013",
+     "2014": "2014",
+     "2015": "2015",
+     "2016": "2016",
+     "2017": "2017",
+     "2018": "2018",
+     "2019": "2019",
+     "2020": "2020",
+     "2021": "2021",
+     "2022": "2022",
+     "2023": "2023",
+     "2024": "2024",
+     "2025": "2025"
+    }
+   }
+  }
+ },
+ "extension": {
+  "status": {
+   "label": {
+    "b": "break in time series"
+   }
+  }
+ }
+}
