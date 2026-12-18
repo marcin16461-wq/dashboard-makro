@@ -1,0 +1,315 @@
+{
+  "info": {
+    "name": "Dashboard makro – Eurostat API (Polska 2010–2025)",
+    "description": "Kolekcja do projektu **Dashboard makroekonomiczny: inflacja i bezrobocie w Polsce 2010–2025**.\n\n**API:** Eurostat Statistics API (JSON-stat 2.0). Publiczne, bez klucza, obsługuje CORS, więc dashboard może pobierać dane bezpośrednio w przeglądarce.\n\n**Adres bazowy:** `{{baseUrl}}` = `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data`, dalej kod zbioru i parametry filtrujące.\n\n**Zmienne kolekcji:** `geo` (kraj, PL), `od` i `do` (pierwszy i ostatni rok). Kraj i okres są takie same jak w arkuszu `dane/inflacja-bezrobocie-pl.csv`.\n\n### Pola odpowiedzi (JSON-stat 2.0)\n| Pole | Znaczenie |\n|---|---|\n| `class` | Typ obiektu, tutaj zawsze `dataset`. |\n| `label` | Nazwa zbioru danych. |\n| `source` | Instytucja źródłowa (`ESTAT`). |\n| `updated` | Data i godzina ostatniej aktualizacji zbioru. |\n| `id` | Lista wymiarów w kolejności, np. `freq, unit, coicop18, geo, time`. |\n| `size` | Liczba kategorii w każdym wymiarze, w tej samej kolejności co `id`. Przy jednej serii wszystkie wymiary oprócz `time` mają rozmiar 1. |\n| `dimension` | Opis wymiarów. `dimension.time.category.index` przypisuje rokowi pozycję w `value`, np. `\"2022\": 12`. |\n| `value` | Wartości obserwacji. Klucz to pozycja z indeksu czasu, wartość to liczba (np. `\"12\": 13.2`). Brak klucza oznacza brak danych. |\n| `status` | Flagi obserwacji, np. `b` = przerwa w szeregu czasowym. |\n\n### Definicje, jednostki i częstotliwość\n- **Inflacja** (`prc_hicp_ainr`): zharmonizowany wskaźnik cen konsumpcyjnych HICP (ECOICOP ver. 2), roczna średnia stopa zmian, wszystkie towary i usługi. Jednostka: %. Częstotliwość: roczna. Zbiór zastąpił wycofywany `prc_hicp_aind`.\n- **Bezrobocie** (`une_rt_a`): stopa bezrobocia według BAEL/LFS, wiek 15–74 lata, % aktywnych zawodowo. Jednostka: %. Częstotliwość: roczna.\n- HICP różni się od CPI publikowanego przez GUS (inne wagi koszyka), a stopa bezrobocia BAEL od stopy bezrobocia rejestrowanego. Dlatego porównujemy arkusz i API na tych samych zbiorach Eurostatu.\n\n### Testy\nKażde żądanie sprawdza status HTTP, strukturę JSON-stat, typ i zakres wartości oraz jedną obserwację wspólną z arkuszem (rok 2022). Trzecie żądanie sprawdza, że API odrzuca błędny parametr kodem 4xx.\n",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
+    },
+    {
+      "key": "geo",
+      "value": "PL"
+    },
+    {
+      "key": "od",
+      "value": "2010"
+    },
+    {
+      "key": "do",
+      "value": "2025"
+    }
+  ],
+  "item": [
+    {
+      "name": "Inflacja HICP – Polska",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "const od = pm.collectionVariables.get('od');",
+              "const doRoku = pm.collectionVariables.get('do');",
+              "",
+              "pm.test('Status HTTP 200', () => pm.response.to.have.status(200));",
+              "",
+              "pm.test('Odpowiedź w formacie JSON', () => {",
+              "  pm.expect(pm.response.headers.get('Content-Type')).to.include('json');",
+              "});",
+              "",
+              "pm.test('Struktura JSON-stat: dataset z wymiarami i wartościami', () => {",
+              "  pm.expect(j.class).to.eql('dataset');",
+              "  pm.expect(j.id).to.be.an('array').that.includes('time');",
+              "  pm.expect(j.size).to.be.an('array').with.lengthOf(j.id.length);",
+              "  pm.expect(j.dimension.time.category.index).to.be.an('object');",
+              "  pm.expect(j.value).to.be.an('object');",
+              "});",
+              "",
+              "pm.test('Jedna seria: wszystkie wymiary oprócz czasu mają rozmiar 1', () => {",
+              "  j.id.forEach((wymiar, i) => {",
+              "    if (wymiar !== 'time') pm.expect(j.size[i], wymiar).to.eql(1);",
+              "  });",
+              "});",
+              "",
+              "pm.test('Kraj PL i jednostka RCH_A_AVG', () => {",
+              "  pm.expect(j.dimension.geo.category.index).to.have.property(pm.collectionVariables.get('geo'));",
+              "  pm.expect(j.dimension['unit'].category.index).to.have.property('RCH_A_AVG');",
+              "});",
+              "",
+              "pm.test('Okres od ' + od + ' do ' + doRoku + ', jedna obserwacja na rok', () => {",
+              "  const lata = Object.keys(j.dimension.time.category.index);",
+              "  pm.expect(lata[0]).to.eql(od);",
+              "  pm.expect(lata[lata.length - 1]).to.eql(doRoku);",
+              "  pm.expect(lata).to.have.lengthOf(Number(doRoku) - Number(od) + 1);",
+              "});",
+              "",
+              "pm.test('Wartości są liczbami z zakresu -5…30 %', () => {",
+              "  const wartosci = Object.values(j.value);",
+              "  pm.expect(wartosci.length).to.be.above(0);",
+              "  wartosci.forEach(v => {",
+              "    pm.expect(v).to.be.a('number');",
+              "    pm.expect(v).to.be.within(-5, 30);",
+              "  });",
+              "});",
+              "",
+              "pm.test('Obserwacja wspólna z arkuszem: 2022 = 13,2 %', () => {",
+              "  const i = j.dimension.time.category.index['2022'];",
+              "  pm.expect(j.value[i]).to.eql(13.2);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/prc_hicp_ainr?lang=EN&geo={{geo}}&unit=RCH_A_AVG&coicop18=TOTAL&sinceTimePeriod={{od}}&untilTimePeriod={{do}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "prc_hicp_ainr"
+          ],
+          "query": [
+            {
+              "key": "lang",
+              "value": "EN",
+              "description": "Język etykiet w odpowiedzi (EN, FR lub DE)."
+            },
+            {
+              "key": "geo",
+              "value": "{{geo}}",
+              "description": "Kraj: kod Eurostatu, PL = Polska."
+            },
+            {
+              "key": "unit",
+              "value": "RCH_A_AVG",
+              "description": "Jednostka: roczna średnia stopa zmian cen (%)."
+            },
+            {
+              "key": "coicop18",
+              "value": "TOTAL",
+              "description": "Kategoria wydatków (ECOICOP ver. 2): TOTAL = wszystkie towary i usługi."
+            },
+            {
+              "key": "sinceTimePeriod",
+              "value": "{{od}}",
+              "description": "Pierwszy rok szeregu (włącznie)."
+            },
+            {
+              "key": "untilTimePeriod",
+              "value": "{{do}}",
+              "description": "Ostatni rok szeregu (włącznie)."
+            }
+          ]
+        },
+        "description": "Roczna inflacja HICP w Polsce. Zbiór `prc_hicp_ainr`, jednostka %, częstotliwość roczna."
+      },
+      "response": []
+    },
+    {
+      "name": "Stopa bezrobocia – Polska",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const j = pm.response.json();",
+              "const od = pm.collectionVariables.get('od');",
+              "const doRoku = pm.collectionVariables.get('do');",
+              "",
+              "pm.test('Status HTTP 200', () => pm.response.to.have.status(200));",
+              "",
+              "pm.test('Odpowiedź w formacie JSON', () => {",
+              "  pm.expect(pm.response.headers.get('Content-Type')).to.include('json');",
+              "});",
+              "",
+              "pm.test('Struktura JSON-stat: dataset z wymiarami i wartościami', () => {",
+              "  pm.expect(j.class).to.eql('dataset');",
+              "  pm.expect(j.id).to.be.an('array').that.includes('time');",
+              "  pm.expect(j.size).to.be.an('array').with.lengthOf(j.id.length);",
+              "  pm.expect(j.dimension.time.category.index).to.be.an('object');",
+              "  pm.expect(j.value).to.be.an('object');",
+              "});",
+              "",
+              "pm.test('Jedna seria: wszystkie wymiary oprócz czasu mają rozmiar 1', () => {",
+              "  j.id.forEach((wymiar, i) => {",
+              "    if (wymiar !== 'time') pm.expect(j.size[i], wymiar).to.eql(1);",
+              "  });",
+              "});",
+              "",
+              "pm.test('Kraj PL i jednostka PC_ACT', () => {",
+              "  pm.expect(j.dimension.geo.category.index).to.have.property(pm.collectionVariables.get('geo'));",
+              "  pm.expect(j.dimension['unit'].category.index).to.have.property('PC_ACT');",
+              "});",
+              "",
+              "pm.test('Okres od ' + od + ' do ' + doRoku + ', jedna obserwacja na rok', () => {",
+              "  const lata = Object.keys(j.dimension.time.category.index);",
+              "  pm.expect(lata[0]).to.eql(od);",
+              "  pm.expect(lata[lata.length - 1]).to.eql(doRoku);",
+              "  pm.expect(lata).to.have.lengthOf(Number(doRoku) - Number(od) + 1);",
+              "});",
+              "",
+              "pm.test('Wartości są liczbami z zakresu 0…30 %', () => {",
+              "  const wartosci = Object.values(j.value);",
+              "  pm.expect(wartosci.length).to.be.above(0);",
+              "  wartosci.forEach(v => {",
+              "    pm.expect(v).to.be.a('number');",
+              "    pm.expect(v).to.be.within(0, 30);",
+              "  });",
+              "});",
+              "",
+              "pm.test('Obserwacja wspólna z arkuszem: 2022 = 2,9 %', () => {",
+              "  const i = j.dimension.time.category.index['2022'];",
+              "  pm.expect(j.value[i]).to.eql(2.9);",
+              "});",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/une_rt_a?lang=EN&geo={{geo}}&age=Y15-74&sex=T&unit=PC_ACT&sinceTimePeriod={{od}}&untilTimePeriod={{do}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "une_rt_a"
+          ],
+          "query": [
+            {
+              "key": "lang",
+              "value": "EN",
+              "description": "Język etykiet w odpowiedzi (EN, FR lub DE)."
+            },
+            {
+              "key": "geo",
+              "value": "{{geo}}",
+              "description": "Kraj: kod Eurostatu, PL = Polska."
+            },
+            {
+              "key": "age",
+              "value": "Y15-74",
+              "description": "Grupa wieku: 15–74 lata."
+            },
+            {
+              "key": "sex",
+              "value": "T",
+              "description": "Płeć: T = ogółem."
+            },
+            {
+              "key": "unit",
+              "value": "PC_ACT",
+              "description": "Jednostka: % osób aktywnych zawodowo."
+            },
+            {
+              "key": "sinceTimePeriod",
+              "value": "{{od}}",
+              "description": "Pierwszy rok szeregu (włącznie)."
+            },
+            {
+              "key": "untilTimePeriod",
+              "value": "{{do}}",
+              "description": "Ostatni rok szeregu (włącznie)."
+            }
+          ]
+        },
+        "description": "Roczna stopa bezrobocia BAEL/LFS w Polsce. Zbiór `une_rt_a`, jednostka %, częstotliwość roczna."
+      },
+      "response": []
+    },
+    {
+      "name": "Błędny parametr – test obsługi błędu",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('API odrzuca nieistniejący kod kategorii kodem 4xx', () => {",
+              "  pm.expect(pm.response.code).to.be.within(400, 499);",
+              "});",
+              "pm.test('Odpowiedź zawiera opis błędu', () => {",
+              "  pm.expect(pm.response.text().length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/prc_hicp_ainr?lang=EN&geo={{geo}}&unit=RCH_A_AVG&coicop18=NIE_ISTNIEJE",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "prc_hicp_ainr"
+          ],
+          "query": [
+            {
+              "key": "lang",
+              "value": "EN"
+            },
+            {
+              "key": "geo",
+              "value": "{{geo}}"
+            },
+            {
+              "key": "unit",
+              "value": "RCH_A_AVG"
+            },
+            {
+              "key": "coicop18",
+              "value": "NIE_ISTNIEJE",
+              "description": "Celowo błędny kod. API powinno zwrócić błąd zamiast danych."
+            }
+          ]
+        },
+        "description": "Sprawdza, jak API reaguje na błędne zapytanie. Dashboard pokazuje wtedy komunikat błędu i przycisk ponowienia."
+      },
+      "response": []
+    }
+  ]
+}
