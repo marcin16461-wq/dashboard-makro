@@ -1,9 +1,11 @@
-# Inflacja i bezrobocie w Polsce: prototyp dashboardu
+# Inflacja i bezrobocie w Polsce: prototyp dashboardu i test API
 
 **Pytanie:** Jak zmieniały się inflacja i bezrobocie w Polsce w latach 2010–2025?
 
 **Etap 1 (prototyp):** statyczna aplikacja webowa. Przycisk „Wybierz plik” odczytuje w przeglądarce lokalny plik CSV,
 XLS lub XLSX i od razu rysuje jeden wykres liniowy dla każdego wskaźnika. Ma wspólny filtr lat i podpisy osi.
+
+**Etap 2 (API i Postman):** wybrane API, kolekcja Postmana z testami i strona testowa `api-test.html`.
 
 ## Uruchomienie
 
@@ -23,16 +25,23 @@ Otwórz `index.html` w Chrome, Edge lub Firefoksie i kliknij „Wybierz plik”.
 | `dane/proba.csv` | próbka z treści zadania, 2023–2025 | dane fikcyjne |
 | `dane/inflacja-bezrobocie-pl.csv` i `.xlsx` | inflacja HICP i stopa bezrobocia w Polsce, 2010–2025 | Eurostat, zbiory `prc_hicp_ainr` i `une_rt_a`, pobrano 18.12.2026 |
 
-Inflacja: HICP, roczna średnia stopa zmian, wszystkie towary i usługi (%). Bezrobocie: stopa bezrobocia BAEL/LFS,
-wiek 15–74 lata (% aktywnych zawodowo). Obie serie mają częstotliwość roczną i jednostkę %.
+## API: Eurostat Statistics API
 
-## Punkt kontrolny
+- Format JSON-stat 2.0. API jest publiczne, nie wymaga klucza i obsługuje CORS.
+- Inflacja: `prc_hicp_ainr`, parametry `geo=PL`, `unit=RCH_A_AVG` (roczna średnia stopa zmian, %), `coicop18=TOTAL`
+  (wszystkie towary i usługi). Częstotliwość roczna.
+- Bezrobocie: `une_rt_a`, parametry `geo=PL`, `age=Y15-74`, `sex=T`, `unit=PC_ACT` (% aktywnych zawodowo). Częstotliwość roczna.
+- Okres: `sinceTimePeriod=2010`, `untilTimePeriod=2025`, czyli ten sam kraj i okres co w arkuszu.
+- Najważniejsze pola odpowiedzi: `id` i `size` (wymiary), `dimension.time.category.index` (rok → pozycja),
+  `value` (wartości według pozycji), `updated` (data aktualizacji), `status` (flagi, np. `b` = przerwa w szeregu).
+  Opis wszystkich pól jest w kolekcji Postmana.
+- **Porównanie z arkuszem:** wspólna obserwacja to inflacja w 2022 r. W arkuszu i w API wynosi 13,2%. Definicja,
+  jednostka i zbiór są te same, więc wartości się zgadzają.
 
-- [x] `proba.csv`: dla 2025 r. inflacja 4% i bezrobocie 5%.
-- [x] Dla bezrobocia w 2024 r. brakuje punktu.
-- [x] Zakres 2024–2025 usuwa rok 2023.
-- [x] Po zmianie wartości w pliku i ponownym wczytaniu wykres się zmienia.
-- [x] Działa też na własnych danych (`inflacja-bezrobocie-pl.csv` i `.xlsx`).
+**Postman:** zaimportuj `postman/dashboard-makro.postman_collection.json` i uruchom kolekcję. Testy sprawdzają status HTTP,
+strukturę JSON-stat, typ i zakres wartości oraz obserwację z 2022 r.
+
+**Dostęp z przeglądarki:** strona `api-test.html` na GitHub Pages wysyła te same żądania i pokazuje status odpowiedzi.
 
 ## Testy
 
